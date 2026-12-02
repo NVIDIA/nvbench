@@ -57,25 +57,18 @@ else
   readonly host_arch_suffix=""
 fi
 
-rapids_ci_wheel_version() {
-  if [[ "${py_version}" == "3.10" ]]; then
-    echo "25.12"
-  else
-    echo "26.08"
-  fi
-}
-
 ci_wheel_image() {
   local ctk="$1"
-  local rapids_ci_wheel_version=""
+  local rapids_ci_wheel_version="26.08"
   local cuda_version=""
+  local image_py_version="3.14"
 
   case "${ctk}" in
     12)
-      cuda_version="12.9.1"
+      cuda_version="12.9.2"
       ;;
     13)
-      cuda_version="13.0.2"
+      cuda_version="13.0.3"
       ;;
     *)
       echo "Error: Unsupported CUDA version: ${ctk}" >&2
@@ -83,8 +76,7 @@ ci_wheel_image() {
       ;;
   esac
 
-  rapids_ci_wheel_version="$(rapids_ci_wheel_version)"
-  echo "rapidsai/ci-wheel:${rapids_ci_wheel_version}-cuda${cuda_version}-${devcontainer_distro}-py${py_version}${host_arch_suffix}"
+  echo "rapidsai/ci-wheel:${rapids_ci_wheel_version}-cuda${cuda_version}-${devcontainer_distro}-py${image_py_version}${host_arch_suffix}"
 }
 
 mkdir -p wheelhouse
