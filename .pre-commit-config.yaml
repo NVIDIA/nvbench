@@ -57,7 +57,7 @@ repos:
     rev: v2.4.3
     hooks:
       - id: codespell
-        additional_dependencies: [tomli]
+        additional_dependencies: ["tomli; python_version < '3.11'"]
         args: ["--toml", "pyproject.toml"]
         exclude: |
           (?x)^(
