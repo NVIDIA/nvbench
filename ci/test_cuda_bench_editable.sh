@@ -27,9 +27,9 @@ if ! parse_python_args "$@"; then
     exit 1
 fi
 
-cuda_version="13.3"
-host_tag="gcc15"
-devcontainer_version="26.08"
+cuda_version="13.5"
+host_tag="gcc16"
+devcontainer_version="27.02"
 while [[ $# -gt 0 ]]; do
     case $1 in
         -cuda-version=*)
@@ -77,7 +77,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "${py_version:-}" ]]; then
-    py_version="3.14"
+    py_version="3.15"
 fi
 
 cuda_major="${cuda_version%%.*}"
