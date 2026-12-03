@@ -85,7 +85,7 @@ jobs:
       id-token: write
       contents: read
     env:
-      WINDOWS_CI_IMAGE: ${{ inputs.image != '' && inputs.image || format('rapidsai/devcontainers:{0}-cuda{1}-{2}', inputs.devcontainer_version, inputs.cuda, inputs.host) }}
+      WINDOWS_CI_IMAGE: ${{ inputs.image != '' && inputs.image || format('rapidsai/devcontainers:{0}-{1}-cuda{2}', inputs.devcontainer_version, inputs.host, inputs.cuda) }}
       SCCACHE_BUCKET: rapids-sccache-devs
       SCCACHE_REGION: us-east-2
       SCCACHE_IDLE_TIMEOUT: "0"

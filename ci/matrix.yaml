@@ -1,10 +1,10 @@
 cuda_prev_min: &cuda_prev_min '12.0'
 cuda_prev_max: &cuda_prev_max '12.9'
 cuda_curr_min: &cuda_curr_min '13.0'
-cuda_curr_max: &cuda_curr_max '13.3'
+cuda_curr_max: &cuda_curr_max '13.5'
 
 # The version of the devcontainer images to use from https://hub.docker.com/r/rapidsai/devcontainers
-devcontainer_version: '26.08'
+devcontainer_version: '27.02'
 
 # gcc compiler configurations
 gcc7: &gcc7 { name: 'gcc', version: '7', exe: 'g++' }
@@ -16,6 +16,7 @@ gcc12: &gcc12 { name: 'gcc', version: '12', exe: 'g++' }
 gcc13: &gcc13 { name: 'gcc', version: '13', exe: 'g++' }
 gcc14: &gcc14 { name: 'gcc', version: '14', exe: 'g++' }
 gcc15: &gcc15 { name: 'gcc', version: '15', exe: 'g++' }
+gcc16: &gcc16 { name: 'gcc', version: '16', exe: 'g++' }
 
 # LLVM Compiler configurations
 llvm14: &llvm14 { name: 'llvm', version: '14', exe: 'clang++' }
@@ -26,6 +27,7 @@ llvm18: &llvm18 { name: 'llvm', version: '18', exe: 'clang++' }
 llvm19: &llvm19 { name: 'llvm', version: '19', exe: 'clang++' }
 llvm20: &llvm20 { name: 'llvm', version: '20', exe: 'clang++' }
 llvm21: &llvm21 { name: 'llvm', version: '21', exe: 'clang++' }
+llvm22: &llvm22 { name: 'llvm', version: '22', exe: 'clang++' }
 
 # MSVC compiler configurations
 msvc2022: &msvc2022 { name: 'cl', version: '14.44', exe: 'cl' }
@@ -76,9 +78,9 @@ pull_request:
     - {cuda: *cuda_curr_min, compiler: *llvm20, cpu: 'amd64'}
     - {cuda: *cuda_curr_max, compiler: *gcc11,  cpu: 'amd64'}
     - {cuda: *cuda_curr_max, compiler: *gcc13,  cpu: 'amd64'}
-    - {cuda: *cuda_curr_max, compiler: *gcc15,  cpu: 'amd64'}
+    - {cuda: *cuda_curr_max, compiler: *gcc16,  cpu: 'amd64'}
     - {cuda: *cuda_curr_max, compiler: *llvm15, cpu: 'amd64'}
-    - {cuda: *cuda_curr_max, compiler: *llvm21, cpu: 'amd64'}
+    - {cuda: *cuda_curr_max, compiler: *llvm22, cpu: 'amd64'}
   windows:
     - {cuda: *cuda_curr_min, compiler: *msvc2022, cpu: 'amd64', std: '17'}
     - {cuda: *cuda_curr_max, compiler: *msvc2022, cpu: 'amd64', std: '17'}
