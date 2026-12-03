@@ -126,7 +126,7 @@ echo "::group::🧪 Testing editable cuda-bench install on ${cuda_image}"
   export CUDAARCHS="75-real"
 
   python -m pip install --upgrade pip
-  python -m pip install -e ".[${cuda_extra},tools]" pytest
+  python -m pip install --verbose -e ".[${cuda_extra},tools]" pytest
 
   cd /tmp
 
