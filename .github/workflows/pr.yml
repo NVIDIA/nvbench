@@ -109,6 +109,11 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/test-python-editable.yml
+    with:
+      cuda: '13.5'
+      host: 'gcc16'
+      devcontainer_version: '27.02'
+      python: '3.15'
 
   verify-devcontainers:
     name: Verify Dev Containers

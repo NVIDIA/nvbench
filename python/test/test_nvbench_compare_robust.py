@@ -3338,14 +3338,7 @@ def test_parse_comparison_config_data_rejects_invalid_config(
         nvbench_compare.parse_comparison_config_data(config_data)
 
 
-@pytest.mark.skipif(
-    importlib.util.find_spec("tomllib") is None
-    and importlib.util.find_spec("tomli") is None,
-    reason="TOML config support requires tomllib or tomli",
-)
-def test_read_comparison_config_file_parses_toml_with_available_parser(
-    tmp_path, nvbench_compare
-):
+def test_read_comparison_config_file_parses_toml(tmp_path, nvbench_compare):
     config_path = tmp_path / "settings.toml"
     config_path.write_text(
         """
@@ -3412,11 +3405,6 @@ def test_main_dump_config_merges_config_and_cli_preset(
     assert "sample_coverage = 0.93" in output
 
 
-@pytest.mark.skipif(
-    importlib.util.find_spec("tomllib") is None
-    and importlib.util.find_spec("tomli") is None,
-    reason="TOML config support requires tomllib or tomli",
-)
 @pytest.mark.parametrize(
     "config_text, message",
     [

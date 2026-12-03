@@ -74,7 +74,9 @@ export CUDACXX="$(which nvcc)"
 export CUDAHOSTCXX="$(which g++)"
 
 # Build the wheel
-python -m pip wheel --no-deps --verbose --wheel-dir dist .
+python -m pip wheel --no-deps --verbose \
+    --config-settings "build-dir=build/cu${cuda_version_major}/{wheel_tag}" \
+    --wheel-dir dist .
 
 # Temporarily rename wheel to include CUDA version to avoid collision during multi-CUDA build
 # The merge script will combine these into a single wheel

@@ -8,6 +8,10 @@ import argparse
 import sys
 from pathlib import Path
 
+# Running from a checkout bypasses the package's Requires-Python check.
+if sys.version_info < (3, 11):  # noqa: UP036
+    sys.exit("nvbench_json_summary.py requires Python 3.11 or newer.")
+
 from cuda.bench.results import (
     BenchmarkResult,
     BenchmarkResultSummary,

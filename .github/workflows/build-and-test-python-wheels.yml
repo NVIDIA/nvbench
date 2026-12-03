@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
 
     steps:
       - name: Checkout repository
@@ -79,7 +79,7 @@ jobs:
       fail-fast: false
       matrix:
         cuda: ['12', '13']
-        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
 
     steps:
       - name: Checkout repository
@@ -104,7 +104,7 @@ jobs:
   # dependencies for stability; scheduled/manual floating runs catch upstream
   # dependency drift.
   test-python-examples:
-    name: Test Python examples (standard, CUDA 13, Python 3.13)
+    name: Test Python examples (standard, CUDA 13, Python 3.14)
     needs: build-wheels
     runs-on: linux-amd64-gpu-l4-latest-1
     # Sized for the bounded per-case timeouts in ci/run_python_examples.py.
@@ -122,7 +122,7 @@ jobs:
       - name: Download wheel artifact
         uses: actions/download-artifact@v4
         with:
-          name: wheel-cuda_bench-py3.13
+          name: wheel-cuda_bench-py3.14
           path: wheelhouse
 
       - name: Test Python examples
@@ -141,7 +141,7 @@ jobs:
 
           mkdir -p python-example-results
           bash ci/test_python_examples.sh \
-            -py-version 3.13 \
+            -py-version 3.14 \
             "${args[@]}" | tee python-example-results/output.log
 
       - name: Upload Python example results

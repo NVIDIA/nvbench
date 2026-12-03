@@ -22,7 +22,10 @@ setup_python_env "${py_version}"
 python -m pip install --upgrade pip
 
 echo "Python version: $(python --version)"
-echo "CUDA version: $(nvcc --version | grep release)"
+echo "CUDA version: ${CUDA_VERSION}"
+echo "==== NVIDIA-SMI info ===="
+nvidia-smi --query-gpu=name,driver_version --format=csv
+echo "========================="
 
 # Wheel should be in /workspace/wheelhouse (downloaded by workflow or built locally)
 WHEELHOUSE_DIR="/workspace/wheelhouse"
@@ -49,4 +52,7 @@ python -m pip install "${CUDA_BENCH_WHEEL_PATH}[${TEST_EXTRA}]"
 
 # Run tests
 cd "/workspace/python/test/"
+echo "==== smoke test ===="
+python smoke.py
+echo "====== Pytest ======"
 python -m pytest -v .

@@ -4,10 +4,9 @@
 from array import array
 from collections.abc import Callable, ItemsView, Iterator, KeysView, ValuesView
 from os import PathLike
-from typing import Any, TypeAlias, TypeVar, overload
+from typing import Any, Self, TypeAlias, TypeVar, overload
 
 _ResultT = TypeVar("_ResultT")
-_BenchmarkResultT = TypeVar("_BenchmarkResultT", bound=BenchmarkResult)
 _SummaryValue: TypeAlias = int | float | str | None
 
 class BenchmarkResultDevice:
@@ -74,16 +73,14 @@ class BenchmarkResult:
     subbenches: dict[str, SubBenchmarkResult]
     def __init__(self, token: object | None = None) -> None: ...
     @classmethod
-    def empty(
-        cls: type[_BenchmarkResultT], *, metadata: Any = None
-    ) -> _BenchmarkResultT: ...
+    def empty(cls, *, metadata: Any = None) -> Self: ...
     @classmethod
     def from_json(
-        cls: type[_BenchmarkResultT],
+        cls,
         json_path: str | PathLike[str],
         *,
         metadata: Any = None,
-    ) -> _BenchmarkResultT: ...
+    ) -> Self: ...
     def __len__(self) -> int: ...
     def __iter__(self) -> Iterator[str]: ...
     def __contains__(self, subbench_name: object) -> bool: ...

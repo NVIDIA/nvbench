@@ -544,9 +544,12 @@ The parser is strict. Unknown top-level tables, unknown keys, wrong nesting,
 unsupported versions, invalid types, non-finite values, and out-of-range values
 are rejected.
 
-TOML parsing is lazy. Python 3.11 and newer use the standard-library
-`tomllib`; Python 3.10 requires the optional `tomli` package only when
-`--config` is used.
+The installed `nvbench-compare-robust` command requires Python 3.11 or newer.
+You can also execute the script from the source tree with
+`python ${nvbench_source_tree}/python/scripts/nvbench_compare_robust.py`.
+The script currently supports execution with a Python 3.10 interpreter,
+although use of the `--config` option requires the `tomli` package to be
+installed.
 
 ## Preset And Config Precedence
 

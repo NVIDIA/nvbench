@@ -16,15 +16,15 @@ classifiers = [
   "Intended Audience :: Developers",
   "Topic :: Software Development :: Libraries :: Python Modules",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Environment :: GPU :: NVIDIA CUDA",
   "Operating System :: POSIX :: Linux",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dynamic = ["version"]
 readme = { file = "README.md", content-type = "text/markdown" }
 
@@ -39,14 +39,15 @@ readme = { file = "README.md", content-type = "text/markdown" }
 cu12 = ["cuda-bindings>=12.0.0,<13.0.0"]
 cu13 = ["cuda-bindings>=13.0.0,<14.0.0"]
 
+# Generic test dependencies
+test = ["pytest", "numpy"]
+
 # Test dependencies for CUDA 12
-test-cu12 = ["cuda-bench[cu12]", "pytest", "cupy-cuda12x", "numba-cuda-mlir"]
+test-cu12 = ["cuda-bench[cu12,test]"]
 
 # Test dependencies for CUDA 13
-test-cu13 = ["cuda-bench[cu13]", "pytest", "cupy-cuda13x", "numba-cuda-mlir"]
+test-cu13 = ["cuda-bench[cu13,test]"]
 
-# Generic test dependencies (defaults to CUDA 12)
-test = ["pytest", "cupy-cuda12x", "numba-cuda-mlir"]
 compare = ["jsondiff", "numpy", "tabulate"]
 plot = ["matplotlib", "numpy", "pandas", "seaborn"]
 tools = ["cuda-bench[compare,plot]"]

@@ -9,7 +9,7 @@ import os
 import sys
 from collections.abc import Callable, ItemsView, Iterator, KeysView, ValuesView
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import Any, Self, TypeVar
 
 __all__ = [
     "BenchmarkResult",
@@ -20,7 +20,6 @@ __all__ = [
 ]
 
 _ResultT = TypeVar("_ResultT")
-_BenchmarkResultT = TypeVar("_BenchmarkResultT", bound="BenchmarkResult")
 _SummaryValue = int | float | str | None
 
 
@@ -466,9 +465,7 @@ class BenchmarkResult:
         self.subbenches: dict[str, SubBenchmarkResult] = {}
 
     @classmethod
-    def empty(
-        cls: type[_BenchmarkResultT], *, metadata: Any = None
-    ) -> _BenchmarkResultT:
+    def empty(cls, *, metadata: Any = None) -> Self:
         """Create an empty result container with optional user metadata."""
         result = cls(cls._construction_token)
         result.metadata = metadata
@@ -476,11 +473,11 @@ class BenchmarkResult:
 
     @classmethod
     def from_json(
-        cls: type[_BenchmarkResultT],
+        cls,
         json_path: str | os.PathLike[str],
         *,
         metadata: Any = None,
-    ) -> _BenchmarkResultT:
+    ) -> Self:
         """Read benchmark result data from an NVBench JSON output file."""
         result = cls.empty(metadata=metadata)
         result._parse_json(json_path)
