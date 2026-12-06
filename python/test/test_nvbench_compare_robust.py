@@ -972,6 +972,27 @@ def test_bulk_debug_output_stdout_token_is_case_insensitive(nvbench_compare):
     assert not nvbench_compare.BulkDebugOutput("output.py").is_stdout
 
 
+def test_format_bulk_debug_python_includes_effective_comparison_config(
+    tmp_path, nvbench_compare
+):
+    thresholds = nvbench_compare.get_comparison_thresholds("strict")
+    script = nvbench_compare.format_bulk_debug_python(
+        [], comparison_preset="strict", comparison_thresholds=thresholds
+    )
+
+    assert "comparison_config = {" in script
+    namespace = run_generated_bulk_debug_script(tmp_path, script)
+
+    config = namespace["comparison_config"]
+    assert config["version"] == nvbench_compare.COMPARISON_CONFIG_VERSION
+    assert config["preset"] == "strict"
+    assert config["thresholds"]["clear_gap_relative"] == 0.01
+    assert (
+        config["thresholds"]["bulk_same_sample_coverage"]
+        == thresholds.bulk_same_sample_coverage
+    )
+
+
 def test_format_bulk_debug_python_handles_nonfinite_values(tmp_path, nvbench_compare):
     script = nvbench_compare.format_bulk_debug_python(
         [
