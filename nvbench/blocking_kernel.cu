@@ -55,7 +55,9 @@ __global__ void block_stream(const volatile nvbench::int32_t *flag,
     now = device_clock::now();
   }
 
-  if (now >= timeout_point)
+  // A negative timeout disables the check. `timeout_point` is already in the
+  // past in that case, so `use_timeout` has to be tested explicitly.
+  if (use_timeout && now >= timeout_point)
   {
     *timeout_flag = 1;
     __threadfence_system(); // Ensure timeout flag visibility on host.

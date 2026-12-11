@@ -72,9 +72,9 @@ struct cuda_stream;
  *
  * ## Timeout
  *
- * The `block` method takes a `timeout` argument. If this is greater than 0,
+ * The `block` method takes a `timeout` argument. If this is 0 or greater,
  * the blocking kernel will print an error message and unblock after `timeout`
- * seconds.
+ * seconds. A negative `timeout` disables the check.
  *
  * ## Caveats and warnings
  *
