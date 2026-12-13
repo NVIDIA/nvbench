@@ -105,3 +105,20 @@ def test_walltime_reports_skipped_states_as_zero(
         ["Device=0 T=I16", "100.00%", "2.000", "1.500", "0.500"],
         ["Total", "100.00%", "2.000", "1.500", "0.500"],
     ]
+
+
+def test_walltime_accumulates_repeated_configurations(nvbench_walltime, tmp_path):
+    json_path = tmp_path / "result.json"
+    write_result_json(json_path)
+    root = json.loads(json_path.read_text(encoding="utf-8"))
+    bench = root["benchmarks"][0]
+    repeated = dict(bench["states"][1])
+    repeated["summaries"] = [walltime_summary("cold", "0.25")]
+    bench["states"].append(repeated)
+
+    result = nvbench_walltime.consume_benchmark(bench, root)
+
+    measures = result["states"]["Device=0 T=I16"]["measures"]
+    assert measures == {"cold": 1.75, "batch": 0.5, "cupti": 0.0}
+    assert measures == result["axes"]["T"]["I16"]["measures"]
+    assert measures == result["measures"]
