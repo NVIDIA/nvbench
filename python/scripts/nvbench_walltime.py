@@ -181,9 +181,9 @@ def consume_benchmark(bench, file_root):
         state_name = state["name"]
         # Get walltimes for each measurement:
         state_measures = get_measures(state)
-        state_out = {}
-        state_out["measures"] = state_measures
-        states_out[state_name] = state_out
+        if state_name not in states_out:
+            states_out[state_name] = {"measures": init_measures()}
+        merge_measures(states_out[state_name]["measures"], state_measures)
 
         # Update the benchmark measures walltimes
         merge_measures(bench_measures, state_measures)
