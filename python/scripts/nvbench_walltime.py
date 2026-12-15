@@ -77,8 +77,13 @@ def format_percentage(percentage):
     return "%0.2f%%" % (percentage * 100.0)
 
 
-measure_names = ["cold", "batch", "cupti"]
-measure_column_names = {"cold": "Isolated", "batch": "Batch", "cupti": "CUPTI"}
+measure_names = ["cold", "batch", "cupti", "cpu_only"]
+measure_column_names = {
+    "cold": "Isolated",
+    "batch": "Batch",
+    "cupti": "CUPTI",
+    "cpu_only": "CPU-only",
+}
 
 
 def init_measures():
