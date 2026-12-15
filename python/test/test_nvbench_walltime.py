@@ -80,6 +80,36 @@ def write_result_json(path):
     )
 
 
+def test_walltime_includes_cpu_only_measurements(nvbench_walltime, tmp_path):
+    path = tmp_path / "mixed.json"
+    write_result_json(path)
+    root = json.loads(path.read_text(encoding="utf-8"))
+    root["benchmarks"].append(
+        {
+            "name": "host",
+            "devices": [],
+            "axes": None,
+            "states": [
+                {
+                    "name": "",
+                    "axis_values": None,
+                    "summaries": [walltime_summary("cpu_only", "0.75")],
+                }
+            ],
+        }
+    )
+    path.write_text(json.dumps(root), encoding="utf-8")
+
+    result = nvbench_walltime.consume_file(path)
+    host = result["benches"]["host"]
+    assert nvbench_walltime.sum_measures(host["measures"]) == 0.75
+    assert nvbench_walltime.sum_measures(result["measures"]) == 2.75
+    headers = []
+    active = nvbench_walltime.get_active_measure_names(host["measures"])
+    nvbench_walltime.append_measure_headers(headers, active)
+    assert headers == ["CPU-only"]
+
+
 def test_walltime_reports_skipped_states_as_zero(
     nvbench_walltime, monkeypatch, tmp_path
 ):
