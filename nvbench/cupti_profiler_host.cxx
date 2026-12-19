@@ -358,8 +358,17 @@ void append_metric_names(CUpti_Profiler_Host_Object *host_object,
     props_params.structSize  = CUpti_Profiler_Host_GetMetricProperties_Params_STRUCT_SIZE;
     props_params.pPriv       = nullptr;
     props_params.pHostObject = host_object;
-    props_params.pMetricName = base_metric.c_str();
+    props_params.pMetricName = metric.c_str();
     CUptiResult props_status = cuptiProfilerHostGetMetricProperties(&props_params);
+    if (props_status != CUPTI_SUCCESS && base_metric != metric)
+    {
+      props_params             = CUpti_Profiler_Host_GetMetricProperties_Params{};
+      props_params.structSize  = CUpti_Profiler_Host_GetMetricProperties_Params_STRUCT_SIZE;
+      props_params.pPriv       = nullptr;
+      props_params.pHostObject = host_object;
+      props_params.pMetricName = base_metric.c_str();
+      props_status             = cuptiProfilerHostGetMetricProperties(&props_params);
+    }
     if (props_status != CUPTI_SUCCESS)
     {
       continue;
