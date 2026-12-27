@@ -33,7 +33,7 @@
 #include <nvbench/stopping_criterion.cuh>
 #include <nvbench/types.cuh>
 
-#include <utility>
+#include <cstddef>
 #include <vector>
 
 namespace nvbench::detail
@@ -41,10 +41,17 @@ namespace nvbench::detail
 
 class entropy_criterion final : public stopping_criterion_base
 {
+  struct frequency_entry
+  {
+    nvbench::uint64_t key_bits{};
+    nvbench::int64_t count{}; // 0 denotes an empty slot; occupied slots have count >= 1
+  };
+
   // state
   nvbench::int64_t m_total_samples{};
   nvbench::float64_t m_total_cuda_time{};
-  std::vector<std::pair<nvbench::float64_t, nvbench::int64_t>> m_freq_tracker;
+  std::vector<frequency_entry> m_freq_tracker;
+  std::size_t m_freq_size{};
   nvbench::float64_t m_sum_count_log_counter{};
 
   // TODO The window size should be user-configurable

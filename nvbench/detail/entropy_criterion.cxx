@@ -21,23 +21,118 @@
 
 #include <algorithm>
 #include <cmath>
-#include <utility>
+#include <cstring>
 
 namespace nvbench::detail
 {
 
+namespace
+{
+
+constexpr std::size_t initial_freq_capacity = 1024;
+
+nvbench::uint64_t canonical_key_bits(nvbench::float64_t key) noexcept
+{
+  // Normalize -0.0 to +0.0 so bitwise equality matches IEEE-754 equality for all non-NaN keys.
+  if (key == 0.0)
+  {
+    key = 0.0;
+  }
+  nvbench::uint64_t bits{};
+  std::memcpy(&bits, &key, sizeof(bits));
+  return bits;
+}
+
+std::size_t hash_key(nvbench::uint64_t bits) noexcept
+{
+  // SplitMix64 finalizer spreads exponent/mantissa differences across all low mask bits.
+  bits ^= bits >> 30;
+  bits *= 0xbf58476d1ce4e5b9ULL;
+  bits ^= bits >> 27;
+  bits *= 0x94d049bb133111ebULL;
+  bits ^= bits >> 31;
+  return static_cast<std::size_t>(bits);
+}
+
+template <typename Entry>
+void rehash_freq_table(std::vector<Entry> &slots, std::size_t new_capacity)
+{
+  std::vector<Entry> new_slots(new_capacity);
+  const std::size_t mask = new_capacity - 1;
+  for (const auto &entry : slots)
+  {
+    if (entry.count == 0)
+    {
+      continue;
+    }
+    std::size_t idx = hash_key(entry.key_bits) & mask;
+    while (new_slots[idx].count != 0)
+    {
+      idx = (idx + 1) & mask;
+    }
+    new_slots[idx] = entry;
+  }
+  slots.swap(new_slots);
+}
+
+template <typename Entry>
+nvbench::int64_t increment_freq_table(std::vector<Entry> &slots,
+                                      std::size_t &size,
+                                      nvbench::uint64_t key_bits)
+{
+  // Maintain <= 50% load factor so linear probing always encounters an empty slot quickly.
+  if (slots.empty() || (size + 1) * 2 > slots.size())
+  {
+    const std::size_t next_capacity = slots.empty() ? initial_freq_capacity : slots.size() * 2;
+    rehash_freq_table(slots, next_capacity);
+  }
+
+  const std::size_t mask = slots.size() - 1;
+  std::size_t idx        = hash_key(key_bits) & mask;
+  while (true)
+  {
+    auto &slot = slots[idx];
+    if (slot.count == 0)
+    {
+      slot.key_bits = key_bits;
+      slot.count    = 1;
+      ++size;
+      return 0;
+    }
+    if (slot.key_bits == key_bits)
+    {
+      const nvbench::int64_t old_count = slot.count;
+      slot.count                       = old_count + 1;
+      return old_count;
+    }
+    idx = (idx + 1) & mask;
+  }
+}
+
+} // namespace
+
 entropy_criterion::entropy_criterion()
     : stopping_criterion_base{"entropy", {{"max-angle", 0.048}, {"min-r2", 0.36}}}
-{
-  m_freq_tracker.reserve(m_entropy_tracker.capacity() * 2);
-}
+    , m_freq_tracker(initial_freq_capacity)
+{}
 
 void entropy_criterion::do_initialize()
 {
   m_total_samples   = 0;
   m_total_cuda_time = 0.0;
   m_entropy_tracker.clear();
-  m_freq_tracker.clear();
+  if (m_freq_size > 0)
+  {
+    if (m_freq_tracker.size() > initial_freq_capacity)
+    {
+      m_freq_tracker.assign(initial_freq_capacity, frequency_entry{});
+    }
+    else
+    {
+      std::fill(m_freq_tracker.begin(), m_freq_tracker.end(), frequency_entry{});
+    }
+    m_freq_size = 0;
+  }
 
   m_sum_count_log_counter = 0.0;
   m_regression.clear();
@@ -88,26 +183,19 @@ void entropy_criterion::do_add_measurement(nvbench::float64_t measurement)
       key                      = std::round(key / epsilon) * epsilon;
     }
 
-    // This approach is about 3x faster than `std::{unordered_,}map`
-    // Up to 100k samples, only about 20% slower than corresponding stdrel method
-    auto it = std::lower_bound(m_freq_tracker.begin(),
-                               m_freq_tracker.end(),
-                               std::make_pair(key, nvbench::int64_t{}));
-
-    if (it != m_freq_tracker.end() && it->first == key)
+    if (!std::isnan(key))
     {
-      old_count = it->second;
-      it->second += 1;
-    }
-    else
-    {
-      old_count = 0;
-      m_freq_tracker.insert(it, std::make_pair(key, nvbench::int64_t{1}));
+      old_count = increment_freq_table(m_freq_tracker, m_freq_size, canonical_key_bits(key));
     }
   }
 
-  update_entropy_sum(static_cast<nvbench::float64_t>(old_count),
-                     static_cast<nvbench::float64_t>(old_count + 1));
+  // When old_count == 0, new_count == 1 and 1 * log2(1) == +0.0, leaving
+  // the non-negative m_sum_count_log_counter unchanged.
+  if (old_count > 0)
+  {
+    update_entropy_sum(static_cast<nvbench::float64_t>(old_count),
+                       static_cast<nvbench::float64_t>(old_count + 1));
+  }
   const nvbench::float64_t entropy = compute_entropy();
   const nvbench::float64_t n       = static_cast<nvbench::float64_t>(m_entropy_tracker.size());
 
