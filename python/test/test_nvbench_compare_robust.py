@@ -4687,3 +4687,76 @@ def test_main_rejects_invalid_status_filter(monkeypatch, capsys, nvbench_compare
 
     assert nvbench_compare.main() == 1
     assert "--status value 'missing' is invalid" in capsys.readouterr().out
+
+
+def test_mermaid_respects_filtered_table_order(nvbench_compare, capsys):
+    def compare(**options):
+        nvbench_compare.compare_benches(
+            make_comparison_run_data(nvbench_compare),
+            [
+                make_benchmark(
+                    [make_state(nvbench_compare, "s", axis_value=i) for i in range(3)]
+                )
+            ],
+            [
+                make_benchmark(
+                    [
+                        make_state(nvbench_compare, "s", axis_value=i, mean=value)
+                        for i, value in enumerate(["1.0", "1.25", "0.5"])
+                    ]
+                )
+            ],
+            threshold=0.0,
+            plot_along=None,
+            plot=False,
+            dark=False,
+            filter_plan=make_filter_plan(nvbench_compare),
+            **options,
+        )
+        return capsys.readouterr().out
+
+    assert "```mermaid" not in compare()
+    result = compare(
+        mermaid=True, status_filter=nvbench_compare.parse_status_filter("ambg")
+    )
+    assert "```mermaid\nxychart-beta horizontal" in result
+    assert 'x-axis ["1. 1 (+25.00%)", "2. 2 (-50.00%)"]' in result
+    assert "0 --> 50.00" in result
+    assert "bar [25.00, 50.00]" in result
+
+
+def test_mermaid_skips_unavailable_changes_and_preserves_row_numbers(
+    nvbench_compare, capsys
+):
+    def render(changes):
+        nvbench_compare.print_mermaid_chart(
+            [[1]] * len(changes),
+            [types.SimpleNamespace(frac_diff=value) for value in changes],
+            1,
+        )
+        return capsys.readouterr().out
+
+    assert render([None, math.nan, math.inf]) == ""
+    chart = render([None, 0.125, None, 0.0])
+    assert 'x-axis ["2. 1 (+12.50%)", "4. 1 (+0.00%)"]' in chart
+    assert "bar [12.50, 0.00]" in chart
+
+    assert "0 --> 1.00" in render([0.0])
+    chunks = render([0.1] * 20 + [-0.5])
+    assert chunks.count("0 --> 50.00") == 2
+    assert "21. 1 (-50.00%)" in chunks
+
+
+def test_main_mermaid_uses_safe_labels(monkeypatch, capsys, nvbench_compare):
+    state = make_state(nvbench_compare, "state", axis_value=1)
+    benchmark = make_benchmark([state])
+    root = {"devices": [{"id": 0, "name": "Test GPU"}], "benchmarks": [benchmark]}
+    monkeypatch.setattr(nvbench_compare.reader, "read_file", lambda _: root)
+    monkeypatch.setattr(nvbench_compare, "format_axis_value", lambda *_: 'A"\n```')
+    monkeypatch.setattr(
+        sys, "argv", ["nvbench_compare", "--mermaid", "ref.json", "cmp.json"]
+    )
+    assert nvbench_compare.main() == 0
+    chart = capsys.readouterr().out.split("```mermaid\n")[1]
+    assert 'x-axis ["1. A_____ (+0.00%)"]' in chart
+    assert "bar [0.00]" in chart

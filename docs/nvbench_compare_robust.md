@@ -74,6 +74,19 @@ nvbench-compare-robust --status slow,ambg reference.json compare.json
 nvbench-compare-robust --status not-unknown reference.json compare.json
 ```
 
+For a GitHub issue or pull request, append Mermaid charts to the Markdown
+tables without installing Matplotlib.
+
+```bash
+nvbench-compare-robust --mermaid reference.json compare.json
+```
+
+Each label gives the row number in the filtered table, the axis values and the
+signed change in timing center relative to the reference. Positive means slower.
+Bars show the magnitude of that change. Charts share a scale within each table
+and show up to 20 rows each. Rows without a finite change stay in the table
+only. Use the table's status and intervals to judge whether a change is clear.
+
 Plot the comparison summary, or plot timings along a positive numeric axis. By
 default, plotting uses Matplotlib's interactive `plt.show()` behavior. Add
 `--dark` to the summary plot when it should use a dark theme:
