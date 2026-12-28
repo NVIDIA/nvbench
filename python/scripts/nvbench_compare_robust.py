@@ -2995,6 +2995,38 @@ def format_axis_values(axis_values, axes, axis_filters=None):
     return " ".join(parts)
 
 
+def print_mermaid_chart(rows, comparisons, axis_count):
+    """Emit chart blocks for the displayed rows of one device pair."""
+    bars = []
+    for index, (row, comparison) in enumerate(zip(rows, comparisons), start=1):
+        change = comparison.frac_diff
+        if change is None or not math.isfinite(change * 100):
+            continue
+        # Keep labels distinct for duplicate axes. Never interpolate raw
+        # benchmark strings into Mermaid syntax or Markdown fences.
+        axes = " / ".join(map(str, row[:axis_count]))
+        label = re.sub(r"[^a-zA-Z0-9 .+_^/-]", "_", axes)[:40]
+        if label:
+            label += " "
+        percent = round(change * 100, 2) or 0.0
+        bars.append((f'"{index}. {label}({percent:+.2f}%)"', abs(percent)))
+
+    if not bars:
+        return
+    # Mermaid bars start at the axis minimum, even for negative values.
+    # Show direction in each label and use one zero-based scale across chunks.
+    maximum = max(value for _, value in bars) or 1.0
+    for start in range(0, len(bars), 20):
+        labels, values = zip(*bars[start : start + 20])
+        heights = ", ".join(f"{value:.2f}" for value in values)
+        print("```mermaid")
+        print("xychart-beta horizontal")
+        print(f"    x-axis [{', '.join(labels)}]")
+        print(f'    y-axis "Absolute time change (%)" 0 --> {maximum:.2f}')
+        print(f"    bar [{heights}]")
+        print("```\n")
+
+
 def compare_benches(
     run_data: ComparisonRunData,
     ref_benches,
@@ -3017,6 +3049,7 @@ def compare_benches(
     plot_output=None,
     plot_along_output=None,
     plot_output_paths=None,
+    mermaid=False,
 ):
     del threshold  # Kept for source compatibility; --threshold-diff is ignored.
     if comparison_thresholds is None:
@@ -3261,6 +3294,8 @@ def compare_benches(
                     )
 
                 print()
+                if mermaid:
+                    print_mermaid_chart(rows, row_comparisons, len(axes))
 
             if has_plot_along_data:
                 plot_collector.render_plot_along(
@@ -3342,6 +3377,11 @@ def main() -> int:
     )
     parser.add_argument(
         "--plot-along", type=str, dest="plot_along", default=None, help="plot results"
+    )
+    parser.add_argument(
+        "--mermaid",
+        action="store_true",
+        help="append GitHub Mermaid charts of timing changes after each table",
     )
     parser.add_argument(
         "--plot",
@@ -3570,6 +3610,7 @@ def main() -> int:
                 threshold=0.0,
                 plot_along=args.plot_along,
                 plot=args.plot,
+                mermaid=args.mermaid,
                 dark=args.dark,
                 filter_plan=filter_plan,
                 reference_device_filter=reference_device_filter,
