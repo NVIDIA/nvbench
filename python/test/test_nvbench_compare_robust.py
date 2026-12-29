@@ -2850,6 +2850,76 @@ def test_explicit_device_filters_downgrade_device_mismatch_to_warning(nvbench_co
     assert not nvbench_compare.require_matching_device_sections([0], [1])
 
 
+def test_main_benchmark_pair(monkeypatch, capsys, nvbench_compare):
+    def bench(name, mean):
+        states = [
+            make_state(nvbench_compare, f"A={i}", axis_value=str(i), mean=mean)
+            for i in (1, 2)
+        ]
+        for state in states:
+            state["summaries"].append(
+                make_summary(nvbench_compare, "GPU_SM_CLOCK_RATE_MEAN_TAG", "1.5e9")
+            )
+        return make_benchmark(states, name=name)
+
+    ref = bench("all_of", "2.0")
+    cmp = bench("count_if", "1.0")
+    devices = [{"id": 0, "name": "GPU"}]
+    # A same-name reference should not override the requested pair.
+    ref_root = {"devices": devices, "benchmarks": [cmp, ref]}
+    cmp_root = {"devices": devices, "benchmarks": [cmp]}
+    monkeypatch.setattr(
+        nvbench_compare.reader, "read_file", make_reader_for_roots(ref_root, cmp_root)
+    )
+
+    def run(*options):
+        monkeypatch.setattr(sys, "argv", ["compare", *options, "ref.json", "cmp.json"])
+        result = nvbench_compare.main()
+        return result, capsys.readouterr().out
+
+    pair = ["--benchmark-pair", "all_of", "count_if"]
+    result, output = run(*pair, "--axis", "A=1")
+    assert result == 0
+    assert "# all_of vs count_if" in output
+    assert "Total Matches: 1" in output
+    assert "Improvement (clear timing gap, %Diff < 0): 1" in output
+    assert ref["name"] == "all_of"
+    assert cmp["name"] == "count_if"
+
+    result, output = run()
+    assert result == 0
+    assert "# count_if" in output
+    assert "Total Matches: 2" in output
+    assert "classified as SAME): 2" in output
+
+    for options, message in [
+        ([*pair, *pair], "only once"),
+        ([*pair, "-b", "count_if"], "cannot be combined"),
+        (["--benchmark-pair", "missing", "count_if"], "reference benchmark 'missing'"),
+        (["--benchmark-pair", "all_of", "missing"], "compare benchmark 'missing'"),
+    ]:
+        result, output = run(*options)
+        assert result == 1
+        assert message in output
+
+    ref_root["benchmarks"].append(ref)
+    result, output = run(*pair)
+    assert result == 1
+    assert "found 2" in output
+
+
+@pytest.mark.parametrize(
+    "key, value", [("name", "B"), ("type", "float64"), ("flags", "pow2")]
+)
+def test_benchmark_pair_rejects_incompatible_axes(nvbench_compare, key, value):
+    state = make_state(nvbench_compare, "A=1", axis_value="1")
+    ref = make_benchmark([state], name="ref")
+    cmp = make_benchmark([state], name="cmp")
+    cmp["axes"][0][key] = value
+    with pytest.raises(ValueError, match="incompatible axes"):
+        nvbench_compare.select_benchmark_pair([ref], [cmp], "ref", "cmp")
+
+
 def test_main_warns_on_device_mismatch_with_explicit_device_filters(
     monkeypatch, capsys, nvbench_compare
 ):
