@@ -41,6 +41,19 @@ Limit the comparison to one benchmark:
 nvbench-compare-robust --benchmark copy_type_sweep reference.json compare.json
 ```
 
+Compare two different algorithms over the same inputs:
+
+```bash
+nvbench-compare-robust --benchmark-pair all_of count_if reference.json compare.json
+```
+
+This compares `all_of` in the reference file with `count_if` in the comparison
+file. Each name must occur exactly once on its side. Both benchmarks must have
+the same axes in the same order, including types and flags. The usual state and
+device matching rules still apply. You can use `--axis` to narrow the input
+range. Specify only one pair and omit `--benchmark`. For directory inputs,
+the pair must exist in each matched file pair.
+
 Limit the comparison to one benchmark and one axis value:
 
 ```bash

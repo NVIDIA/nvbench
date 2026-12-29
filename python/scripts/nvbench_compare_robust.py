@@ -2392,6 +2392,35 @@ def find_matching_bench(needle, haystack):
     return None
 
 
+def select_benchmark_pair(ref_benches, cmp_benches, ref_name, cmp_name):
+    """Project an explicit pair onto the normal same-name comparison path."""
+
+    def select(benches, name, side):
+        matches = [bench for bench in benches if bench["name"] == name]
+        if len(matches) != 1:
+            raise ValueError(
+                f"Expected exactly one {side} benchmark {name!r}, found {len(matches)}"
+            )
+        return matches[0]
+
+    def axis_signature(bench):
+        return [
+            (axis["name"], axis["type"], axis.get("flags", ""))
+            for axis in bench["axes"] or []
+        ]
+
+    ref = select(ref_benches, ref_name, "reference")
+    cmp = select(cmp_benches, cmp_name, "compare")
+    if axis_signature(ref) != axis_signature(cmp):
+        raise ValueError(
+            f"Benchmarks {ref_name!r} and {cmp_name!r} have incompatible axes"
+        )
+
+    # Keep the original JSON intact and identify both sides in tables and plots.
+    label = f"{ref_name} vs {cmp_name}"
+    return [{**ref, "name": label}], [{**cmp, "name": label}]
+
+
 def find_device_by_id(device_id, all_devices):
     for device in all_devices:
         if device["id"] == device_id:
@@ -3396,6 +3425,13 @@ def main() -> int:
         action=OrderedBenchmarkFilterAction,
         help="Filter by benchmark name (can repeat)",
     )
+    parser.add_argument(
+        "--benchmark-pair",
+        nargs=2,
+        action="append",
+        metavar=("REFERENCE", "COMPARE"),
+        help="Compare two named benchmarks with matching axes instead of matching by name",
+    )
     parser.add_argument("files_or_dirs", nargs="*")
 
     args = parser.parse_args()
@@ -3450,6 +3486,11 @@ def main() -> int:
 
     try:
         filter_plan = build_benchmark_filter_plan(args.filter_actions)
+        if args.benchmark_pair:
+            if len(args.benchmark_pair) != 1:
+                raise ValueError("--benchmark-pair can be specified only once")
+            if filter_plan.benchmark_scopes:
+                raise ValueError("--benchmark-pair cannot be combined with --benchmark")
         status_filter = parse_status_filter(
             None if args.status is None else ",".join(args.status)
         )
@@ -3563,10 +3604,16 @@ def main() -> int:
         )
 
         try:
+            ref_benches = ref_root["benchmarks"]
+            cmp_benches = cmp_root["benchmarks"]
+            if args.benchmark_pair:
+                ref_benches, cmp_benches = select_benchmark_pair(
+                    ref_benches, cmp_benches, *args.benchmark_pair[0]
+                )
             compare_benches(
                 run_data,
-                ref_root["benchmarks"],
-                cmp_root["benchmarks"],
+                ref_benches,
+                cmp_benches,
                 threshold=0.0,
                 plot_along=args.plot_along,
                 plot=args.plot,
