@@ -1314,14 +1314,14 @@ void option_parser::update_used_device_state() const
   for (const auto &bench : m_benchmarks)
   {
     const auto &bench_devs = bench->get_devices();
-    devices.insert(devices.end(), bench_devs.cbegin(), bench_devs.cend());
+    // nvcc can't compile vector's range insert() and erase() with libc++ 23.
+    std::copy(bench_devs.cbegin(), bench_devs.cend(), std::back_inserter(devices));
   }
 
   std::sort(devices.begin(), devices.end());
   auto last = std::unique(devices.begin(), devices.end());
-  devices.erase(last, devices.end());
 
-  device_manager::get().set_used_devices(std::move(devices));
+  device_manager::get().set_used_devices({devices.begin(), last});
 }
 
 nvbench::printer_base &option_parser::get_printer() { return m_printer; }
