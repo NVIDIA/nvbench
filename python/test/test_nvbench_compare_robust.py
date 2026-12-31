@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 import importlib.util
+import json
 import math
 import runpy
 import shutil
+import subprocess
 import sys
 import types
 from dataclasses import replace
@@ -152,6 +154,40 @@ def nvbench_compare(monkeypatch):
     # the tooling dependencies that main() normally loads after parsing arguments.
     module.load_nvbench_compare_tooling()
     return module
+
+
+def test_compare_measured_gpu_traffic(nvbench_compare, tmp_path):
+    runtime = pytest.importorskip("cuda.bindings.runtime")
+    status, count = runtime.cudaGetDeviceCount()
+    if status != runtime.cudaError_t.cudaSuccess or not count:
+        pytest.skip("requires a CUDA device")
+    pytest.importorskip("cuda.bench")
+
+    def measure(mib):
+        path = tmp_path / f"{mib}.json"
+        # Isolate the NVBench registry and keep the benchmark name identical.
+        subprocess.run(
+            [
+                sys.executable,
+                Path(__file__).with_name("compare_memset.py"),
+                str(mib),
+                "--quiet",
+                "--devices",
+                "0",
+                "--timeout",
+                "2",
+                "--json",
+                path,
+            ],
+            check=True,
+        )
+        state = json.loads(path.read_text())["benchmarks"][0]["states"][0]
+        return nvbench_compare.extract_gpu_timing_data(state["summaries"])
+
+    small, large = measure(8), measure(64)
+    compare = nvbench_compare.compare_gpu_timings
+    assert compare(small, large).status == nvbench_compare.ComparisonStatus.SLOW
+    assert compare(large, small).status == nvbench_compare.ComparisonStatus.FAST
 
 
 def test_nvbench_compare_imports_from_packaged_script_path(tmp_path, monkeypatch):
